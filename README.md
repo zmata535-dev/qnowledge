@@ -4,43 +4,31 @@ Standalone Omarchy shell plugin for **Qnowledge**, featuring a bar indicator (`a
 
 ## Install
 
-### Option A: Symlink from local repo (recommended for development)
-
 ```sh
-git clone https://github.com/zmata535-dev/qnowledge.git ~/Work/qnowledge
-mkdir -p ~/.config/omarchy/plugins
-ln -s ~/Work/qnowledge ~/.config/omarchy/plugins/zm.qnowledge
-omarchy-shell shell rescanPlugins
-omarchy plugin enable zm.qnowledge
-omarchy bar put zm.qnowledge --section right
+omarchy plugin add https://github.com/zmata535-dev/qnowledge.git --enable
 ```
 
-### Option B: Copy into Omarchy plugins directory
+If you need to place or move the bar widget manually:
 
 ```sh
-git clone https://github.com/zmata535-dev/qnowledge.git ~/Work/qnowledge
-mkdir -p ~/.config/omarchy/plugins/zm.qnowledge
-cp -r ~/Work/qnowledge/assets ~/Work/qnowledge/BarWidget.qml ~/Work/qnowledge/Qnowledge.qml ~/Work/qnowledge/Service.qml ~/Work/qnowledge/ShellButton.qml ~/Work/qnowledge/ShellToolTip.qml ~/Work/qnowledge/manifest.json ~/Work/qnowledge/qmldir ~/.config/omarchy/plugins/zm.qnowledge/
-omarchy-shell shell rescanPlugins
-omarchy plugin enable zm.qnowledge
 omarchy bar put zm.qnowledge --section right
 ```
 
 ## Update
 
-If symlinked:
-
 ```sh
-git -C ~/Work/qnowledge pull
-omarchy-shell shell rescanPlugins
+omarchy plugin update zm.qnowledge
 ```
 
-If copied:
+## Local Development
+
+If you are developing from a local checkout instead of `omarchy plugin add`:
 
 ```sh
-git -C ~/Work/qnowledge pull
-cp -r ~/Work/qnowledge/assets ~/Work/qnowledge/BarWidget.qml ~/Work/qnowledge/Qnowledge.qml ~/Work/qnowledge/Service.qml ~/Work/qnowledge/ShellButton.qml ~/Work/qnowledge/ShellToolTip.qml ~/Work/qnowledge/manifest.json ~/Work/qnowledge/qmldir ~/.config/omarchy/plugins/zm.qnowledge/
+ln -s ~/Work/qnowledge ~/.config/omarchy/plugins/zm.qnowledge
 omarchy-shell shell rescanPlugins
+omarchy plugin enable zm.qnowledge
+omarchy bar put zm.qnowledge --section right
 ```
 
 ## IPC
