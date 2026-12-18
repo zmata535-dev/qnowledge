@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
@@ -46,7 +46,7 @@ Item {
   function focusedScreen() {
     var monitor = Hyprland.focusedMonitor
     var name = monitor ? String(monitor.name || "") : ""
-    for (var i = 0; i < Quickshell.screens.length; i++)
+    for (let i = 0; i < Quickshell.screens.length; i++)
       if (Quickshell.screens[i].name === name) return Quickshell.screens[i]
     return Quickshell.screens.length ? Quickshell.screens[0] : null
   }
@@ -56,8 +56,8 @@ Item {
     if (!match) return null
     var x = Number(match[1])
     var y = Number(match[2])
-    for (var i = 0; i < Quickshell.screens.length; i++) {
-      var screen = Quickshell.screens[i]
+    for (let i = 0; i < Quickshell.screens.length; i++) {
+      const screen = Quickshell.screens[i]
       if (x >= screen.x && x < screen.x + screen.width
           && y >= screen.y && y < screen.y + screen.height) return screen
     }
@@ -196,7 +196,7 @@ Item {
       width: Math.min(340, root.width)
       height: Math.min(420, Math.max(0, root.height - 32))
       x: root.cardX
-      y: Math.max(16, Math.round((root.height - height) / 2))
+      y: Math.max(16, Math.round((root.height - panelCard.height) / 2))
       radius: Style.cornerRadius
       opacity: 0.92
       color: Commons.Color.menu.background
@@ -224,12 +224,26 @@ Item {
           Layout.preferredHeight: Style.space(30)
           spacing: Style.space(8)
 
-          Image {
+          Item {
             Layout.preferredWidth: Style.space(18)
             Layout.preferredHeight: Style.space(18)
-            source: Qt.resolvedUrl("assets/knowledge_line.svg")
-            fillMode: Image.PreserveAspectFit
-            smooth: true
+
+            Image {
+              id: headerIcon
+              anchors.fill: parent
+              sourceSize: Qt.size(width, height)
+              source: Qt.resolvedUrl("assets/knowledge_line.svg")
+              fillMode: Image.PreserveAspectFit
+              smooth: true
+              visible: false
+            }
+
+            MultiEffect {
+              anchors.fill: headerIcon
+              source: headerIcon
+              colorization: 1.0
+              colorizationColor: Commons.Color.menu.text
+            }
           }
 
           Text {
