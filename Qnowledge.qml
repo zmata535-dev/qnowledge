@@ -224,23 +224,15 @@ Item {
           Layout.preferredHeight: Style.space(30)
           spacing: Style.space(8)
 
-          Item {
+          Image {
             Layout.preferredWidth: Style.space(18)
             Layout.preferredHeight: Style.space(18)
-
-            Image {
-              id: headerIcon
-              anchors.fill: parent
-              sourceSize: Qt.size(width, height)
-              source: Qt.resolvedUrl("assets/knowledge_line.svg")
-              fillMode: Image.PreserveAspectFit
-              smooth: true
-              visible: false
-            }
-
-            MultiEffect {
-              anchors.fill: headerIcon
-              source: headerIcon
+            sourceSize: Qt.size(width, height)
+            source: Qt.resolvedUrl("assets/knowledge_line.svg")
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            layer.enabled: true
+            layer.effect: MultiEffect {
               colorization: 1.0
               colorizationColor: Commons.Color.menu.text
             }

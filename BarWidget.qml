@@ -15,6 +15,8 @@ BarWidget {
     anchors.fill: parent
     bar: root.bar
     text: ""
+    labelVisible: false
+    hasVisualContent: true
     tooltipText: "Qnowledge"
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.LeftButton)
@@ -22,7 +24,6 @@ BarWidget {
     }
 
     Image {
-      id: iconImage
       anchors.centerIn: parent
       width: Style.space(18)
       height: Style.space(18)
@@ -30,14 +31,11 @@ BarWidget {
       source: Qt.resolvedUrl("assets/knowledge_line.svg")
       fillMode: Image.PreserveAspectFit
       smooth: true
-      visible: false
-    }
-
-    MultiEffect {
-      anchors.fill: iconImage
-      source: iconImage
-      colorization: 1.0
-      colorizationColor: button.foreground
+      layer.enabled: true
+      layer.effect: MultiEffect {
+        colorization: 1.0
+        colorizationColor: button.foreground
+      }
     }
   }
 }
