@@ -1,0 +1,4 @@
+module zm.qnowledge
+Qnowledge 1.0 Qnowledge.qml
+ShellButton 1.0 ShellButton.qml
+ShellToolTip 1.0 ShellToolTip.qml
