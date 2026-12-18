@@ -2,3 +2,7 @@ module zm.qnowledge
 Qnowledge 1.0 Qnowledge.qml
 ShellButton 1.0 ShellButton.qml
 ShellToolTip 1.0 ShellToolTip.qml
+CardCloseButton 1.0 CardCloseButton.qml
+ShellTextField 1.0 ShellTextField.qml
+ShellComboBox 1.0 ShellComboBox.qml
+VerticalOverflowFade 1.0 VerticalOverflowFade.qml

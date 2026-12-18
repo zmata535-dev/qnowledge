@@ -4,7 +4,7 @@
   "name": "Qnowledge",
   "version": "1.0.0",
   "author": "zm",
-  "description": "A standalone knowledge panel and bar indicator for Omarchy.",
+  "description": "A scientific calculator, dictionary, weather, and search panel for Omarchy.",
   "kinds": ["service", "bar-widget"],
   "entryPoints": {
     "service": "Service.qml",

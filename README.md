@@ -1,6 +1,6 @@
 # Qnowledge (`zm.qnowledge`)
 
-Standalone Omarchy shell plugin for **Qnowledge**, featuring a bar indicator (`assets/knowledge_line.svg`) and a floating panel.
+Standalone Omarchy shell plugin for **Qnowledge**, featuring a bar indicator (`assets/knowledge_line.svg`) and a floating panel with a scientific calculator, dictionary lookup, weather, and web search tools.
 
 ## Install
 
