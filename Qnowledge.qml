@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import qs.Commons
 import "GDictCalc.js" as Scientific
 import "PanelPlacement.js" as PanelPlacement
 
@@ -704,8 +705,8 @@ PanelWindow {
             x: Math.min(root.cardX, Math.max(12, root.width - width - 12))
             y: (parent.height - height) / 2
             radius: 14
-            color: "#111722"
-            border.color: "#3b4a63"
+            color: Color.menu.background
+            border.color: Color.menu.border
             border.width: 1
 
             TapHandler {
