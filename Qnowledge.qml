@@ -250,7 +250,7 @@ PanelWindow {
     property bool dictionaryApiResult: false
     property string dictionarySourceUrl: ""
     property bool searching: false
-    readonly property var universalUnitRegex: /(^|[^A-Za-z])(?:USD|US dollars?|dollars?|EUR|euros?|GBP|pound sterling|JPY|yen|IDR|rupiah|CNY|yuan|RMB|AUD|CAD|CHF|INR|rupees?|meters?|metres?|kilometers?|kilometres?|miles?|feet|foot|inch|inches|kilograms?|grams?|pounds?|lbs?|ounces?|tons?|tonnes?|bytes?|kilobytes?|megabytes?|gigabytes?|terabytes?|bits?|kilobits?|megabits?|gigabits?|terabits?|[KMG]?B|[KMGT]?bit|[mk]m?|mi|ft|in|kg|g|oz)(?=$|[^A-Za-z])/i
+    readonly property var universalUnitRegex: /(^|[^A-Za-z])(?:USD|US dollars?|dollars?|EUR|euros?|GBP|pound sterling|JPY|yen|IDR|rupiah|CNY|yuan|RMB|AUD|CAD|CHF|INR|rupees?|square\s*(?:kilometers?|kilometres?|meters?|metres?|centimeters?|centimetres?|millimeters?|millimetres?|miles?|yards?|feet|foot|inches?)|sq\.?\s*(?:km|m|cm|mm|mi|yd|ft|in)|hectares?|acres?|meters?|metres?|kilometers?|kilometres?|miles?|feet|foot|inch|inches|kilograms?|grams?|pounds?|lbs?|ounces?|tons?|tonnes?|bytes?|kilobytes?|megabytes?|gigabytes?|terabytes?|bits?|kilobits?|megabits?|gigabits?|terabits?|[KMG]?B|[KMGT]?bit|[mk]m?|mi|ft|in|kg|g|oz)(?=$|[^A-Za-z])/i
     readonly property string weatherUrl: "https://wttr.in/" +
         encodeURIComponent(weatherProcess.location).replace(/%20/g, "+")
     readonly property string weatherImageUrl: weatherProcess.imageLocation.length
@@ -281,7 +281,8 @@ PanelWindow {
         case 1: return ["meters", "kilometers", "miles", "feet", "inches"]
         case 2: return ["kilograms", "grams", "pounds", "ounces", "tons"]
         case 3: return ["bytes", "kilobytes", "megabytes", "gigabytes", "terabytes", "bits", "kilobits", "megabits", "gigabits", "terabits"]
-        case 4: return []
+        case 4: return ["square meters", "square kilometers", "square centimeters", "square millimeters", "hectares", "acres", "square miles", "square yards", "square feet", "square inches"]
+        case 5: return []
         default: return ["USD", "EUR", "JPY", "GBP", "CNY", "AUD", "CAD", "CHF", "INR", "IDR"]
         }
     }
@@ -603,7 +604,7 @@ PanelWindow {
             statusText = "Enter a word or value to search."
             return
         }
-        var target = convertCategory.currentIndex === 4
+        var target = convertCategory.currentIndex === 5
             ? customTarget.text.trim() : targetSelect.currentText
         if (!target) {
             statusText = "Enter a custom unit, currency, or target."
@@ -934,7 +935,7 @@ PanelWindow {
                             Layout.preferredWidth: 125 * root.widthScale
                             Layout.minimumWidth: 0
                             font.pixelSize: 10
-                            model: ["Currencies", "Length", "Weight", "Tech units", "Custom"]
+                            model: ["Currencies", "Length", "Weight", "Tech units", "Area", "Custom"]
                             onActivated: targetSelect.currentIndex = 0
                             onActiveFocusChanged: root.setInputFocus(convertCategory, activeFocus)
                         }
@@ -944,7 +945,7 @@ PanelWindow {
                             Layout.preferredWidth: 125 * root.widthScale
                             Layout.minimumWidth: 0
                             font.pixelSize: 10
-                            visible: convertCategory.currentIndex !== 4
+                            visible: convertCategory.currentIndex !== 5
                             model: root.targetOptions
                             currentIndex: 0
                             onActiveFocusChanged: root.setInputFocus(targetSelect, activeFocus)
@@ -952,7 +953,7 @@ PanelWindow {
                         ShellTextField {
                             id: customTarget
                             Layout.fillWidth: true
-                            visible: convertCategory.currentIndex === 4
+                            visible: convertCategory.currentIndex === 5
                             placeholderText: "Enter target unit or currency"
                             onAccepted: root.openWebConversion()
                             onActiveFocusChanged: root.setInputFocus(customTarget, activeFocus)
@@ -1349,10 +1350,15 @@ PanelWindow {
                                 contentItem: Text {
                                     text: parent.text
                                     color: !parent.enabled ? "#657188"
-                                        : (parent.functionKey ? "#75baff"
+                                        : (parent.accent ? (function() {
+                                            var accentColor = Qt.color("#abc7ff")
+                                            return (accentColor.r * 0.299 + accentColor.g * 0.587 + accentColor.b * 0.114) > 0.55
+                                                ? "#161d2a" : "#ffffff"
+                                        })()
+                                            : (parent.functionKey ? "#75baff"
                                             : (parent.operatorKey ? "#69db9a"
                                                 : (parent.accent || parent.selected || parent.hovered
-                                                    ? "#abc7ff" : "#dce5f2")))
+                                                    ? "#abc7ff" : "#dce5f2"))))
                                     font: parent.font
                                     horizontalAlignment: Text.AlignHCenter
                                     verticalAlignment: Text.AlignVCenter
@@ -1360,18 +1366,13 @@ PanelWindow {
                                 }
                                 background: Rectangle {
                                     radius: 6
-                                    color: !parent.enabled ? "#161d2a"
+                                    color: parent.accent ? "#abc7ff" : (!parent.enabled ? "#161d2a"
                                         : (parent.down ? (parent.danger ? "#3b1e28" : "#1d2a3e")
                                         : (parent.hovered ? (parent.danger ? "#3b1e28" : "#273650")
-                                        : (parent.accent || parent.selected ? "#22334f" : "#161d2a")))
+                                        : (parent.accent || parent.selected ? "#22334f" : "#161d2a"))))
                                     border.width: 1
-                                    border.color: parent.numberKey ? "#111722"
-                                        : (parent.functionKey
-                                            ? "#000000"
-                                            : (!parent.enabled ? "#222936"
-                                                : ((parent.hovered || parent.down)
-                                                    ? (parent.danger ? "#ff6b81" : "#abc7ff")
-                                                    : (parent.accent || parent.selected ? "#5476a4" : "#2b364a"))))
+                                    border.color: parent.numberKey ? "#000000"
+                                        : (parent.functionKey ? "#000000" : "#111722")
                                 }
                                 onClicked: {
                                     if (modelData === "C") root.expression = ""
