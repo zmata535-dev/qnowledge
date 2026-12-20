@@ -4,6 +4,8 @@ import QtQuick.Controls
 TextField {
     id: root
 
+    readonly property bool contextMenuOpen: editMenu.visible
+
     font.family: "JetBrainsMono Nerd Font Mono"
     font.weight: Font.Light
     color: "#dce5f2"
@@ -19,5 +21,39 @@ TextField {
         color: "#161d2a"
         border.width: 1
         border.color: root.activeFocus ? "#abc7ff" : "#2b364a"
+    }
+
+    ContextMenu.menu: Menu {
+        id: editMenu
+
+        MenuItem {
+            text: "Cut"
+            enabled: !root.readOnly && root.selectedText.length > 0
+            onTriggered: root.cut()
+        }
+
+        MenuItem {
+            text: "Copy"
+            enabled: root.selectedText.length > 0
+            onTriggered: root.copy()
+        }
+
+        MenuItem {
+            text: "Paste"
+            enabled: !root.readOnly
+            onTriggered: {
+                root.forceActiveFocus()
+                root.paste()
+            }
+        }
+
+        MenuItem {
+            text: "Select All"
+            enabled: root.length > 0
+            onTriggered: {
+                root.forceActiveFocus()
+                root.selectAll()
+            }
+        }
     }
 }

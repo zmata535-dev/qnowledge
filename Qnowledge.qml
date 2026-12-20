@@ -68,12 +68,14 @@ PanelWindow {
 
     WlrLayershell.layer: service.raisedCardModule === "gdictcalc" ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.namespace: "zm.qnowledge"
-    WlrLayershell.keyboardFocus: visible && (focusedInput || comboPopupOpen)
+    WlrLayershell.keyboardFocus: visible && (focusedInput || comboPopupOpen || calcField.contextMenuOpen)
         ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     mask: Region { Region { item: card } }
     onComboPopupOpenChanged: {
-        if (!comboPopupOpen && !cardHover.hovered)
-            releaseKeyboardFocus()
+        if (!comboPopupOpen) {
+            if (cardHover.hovered) focusSearchBox()
+            else releaseKeyboardFocus()
+        }
     }
     property real cardX: -500
     property real openTargetX: 12
@@ -551,7 +553,7 @@ PanelWindow {
 
     function calculate() {
         if (!calculationResult) return
-        expression = calculationResult
+        expression = "(" + expression + ")"
         Qt.callLater(function() {
             calcField.forceActiveFocus()
             calcField.cursorPosition = calcField.text.length
@@ -745,7 +747,9 @@ PanelWindow {
             HoverHandler {
                 id: cardHover
                 onHoveredChanged: {
-                    if (!hovered && !root.comboPopupOpen) {
+                    if (hovered) {
+                        root.focusSearchBox()
+                    } else if (!root.comboPopupOpen) {
                         root.releaseKeyboardFocus()
                     }
                 }
@@ -1052,7 +1056,9 @@ PanelWindow {
                                 Text {
                                     id: calcResultText
                                     width: parent.width
-                                    text: root.calculationResult || (root.expression.length ? "Invalid expression" : "Enter an expression")
+                                    text: root.calculationResult
+                                        ? root.expression + " = " + root.calculationResult
+                                        : (root.expression.length ? "Invalid expression" : "Enter an expression")
                                     color: root.calculationResult ? "#abc7ff" : "#8092ab"
                                     font.family: "JetBrainsMono Nerd Font Mono"
                                     font.pixelSize: 14
@@ -1323,7 +1329,7 @@ PanelWindow {
                     GridLayout {
                         visible: !root.dictionaryMode
                         Layout.fillWidth: true
-                        columns: 4
+                        columns: 8
                         rowSpacing: 4
                         columnSpacing: 6 * root.widthScale
 
@@ -1335,8 +1341,8 @@ PanelWindow {
                                 "4", "5", "6", "*",
                                 "1", "2", "3", "-",
                                 "0", ".", "pi", "+",
-                                "(", ")", "!", "^",
-                                "C", "⌫", "e", "="
+                                "(", ")", "!", "^", "=",
+                                "C", "⌫", "e"
                             ]
 
                             delegate: ShellButton {
@@ -1351,6 +1357,9 @@ PanelWindow {
                                         .indexOf(modelData) >= 0
                                 focusPolicy: Qt.NoFocus
                                 Layout.fillWidth: true
+                                Layout.columnSpan: modelData === "!" || modelData === "^" ? 1 : 2
+                                Layout.rowSpan: modelData === "=" ? 2 : 1
+                                Layout.fillHeight: modelData === "="
                                 implicitHeight: 25
                                 font.pixelSize: 10
                                 text: modelData
@@ -1359,8 +1368,8 @@ PanelWindow {
                                 contentItem: Text {
                                     text: parent.text
                                     color: !parent.enabled ? "#657188"
-                                        : (parent.accent ? "#1e1e2e"
-                                            : (parent.functionKey ? "#75baff"
+                                        : (parent.accent ? Color.background
+                                            : (parent.functionKey ? Color.accent
                                             : (parent.operatorKey ? "#69db9a"
                                                 : (parent.accent || parent.selected || parent.hovered
                                                     ? "#abc7ff" : "#dce5f2"))))
@@ -1372,8 +1381,8 @@ PanelWindow {
                                 background: Rectangle {
                                     radius: 6
                                     color: parent.accent
-                                        ? (parent.down ? Qt.darker("#abc7ff", 1.15)
-                                            : (parent.hovered ? Qt.lighter("#abc7ff", 1.12) : "#abc7ff"))
+                                        ? (parent.down ? Qt.darker("#436175", 1.15)
+                                            : (parent.hovered ? "#82caf3" : "#436175"))
                                         : (!parent.enabled ? "#161d2a"
                                         : (parent.down ? (parent.danger ? "#3b1e28" : "#1d2a3e")
                                         : (parent.hovered ? (parent.danger ? "#3b1e28" : "#273650")

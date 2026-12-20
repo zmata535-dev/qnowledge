@@ -90,6 +90,20 @@ Item {
     }
   }
 
+  function openOtherSide() {
+    if (panel && (panel.opened || panel.openPending)) {
+      panel.toggleSide()
+      panel.focusSearchBox()
+      return
+    }
+
+    serviceState.cardOnRight = !serviceState.cardOnRight
+    serviceState.forceCardsRight = serviceState.cardOnRight
+    serviceState.forceCardsLeft = !serviceState.cardOnRight
+    saveSettings()
+    open()
+  }
+
   Loader {
     id: panelLoader
     active: root.loaded
@@ -112,5 +126,6 @@ Item {
       return root.panel && (root.panel.opened || root.panel.openPending) ? "open" : "closed"
     }
     function toggleSide(): void { root.toggleSide() }
+    function openOtherSide(): void { root.openOtherSide() }
   }
 }
