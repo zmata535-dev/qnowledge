@@ -246,6 +246,7 @@ PanelWindow {
     property bool weatherResult: false
     property bool colorResult: false
     property string detectedColor: ""
+    property var detectedColors: []
     property bool dictionaryApiResult: false
     property string dictionarySourceUrl: ""
     property bool searching: false
@@ -469,6 +470,11 @@ PanelWindow {
     }
 
     function findColorInText(value) {
+        var exact = String(value || "").trim()
+        var hex = exact.charAt(0) === "#" ? exact.substring(1) : exact
+        if (/^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(hex))
+            return "#" + hex
+
         var matches = String(value || "").match(/#[0-9a-fA-F]{3,8}(?![0-9a-fA-F])|[a-zA-Z]+/g) || []
         for (var i = 0; i < matches.length; i++) {
             var candidate = matches[i]
@@ -480,12 +486,30 @@ PanelWindow {
         return ""
     }
 
+    function findColorsInText(value) {
+        var text = String(value || "").trim()
+        if (text.indexOf(",") < 0) {
+            var single = findColorInText(text)
+            if (!single && text && text.charAt(0) !== "#") single = findColorInText("#" + text)
+            return single ? [single] : []
+        }
+
+        var parts = text.split(",")
+        var colors = []
+        for (var i = 0; i < parts.length; i++) {
+            var part = parts[i].trim()
+            if (!part) continue
+            var found = findColorInText(part)
+            if (!found && part.charAt(0) !== "#") found = findColorInText("#" + part)
+            if (found) colors.push(found)
+        }
+        return colors
+    }
+
     function showDetectedColor() {
         var searchText = String(expression || "").trim()
-        var found = findColorInText(searchText)
-        if (!found && searchText && searchText.charAt(0) !== "#")
-            found = findColorInText("#" + searchText)
-        if (!found) {
+        var foundColors = findColorsInText(searchText)
+        if (foundColors.length === 0) {
             colorResult = false
             weatherResult = false
             dictionaryApiResult = false
@@ -496,7 +520,8 @@ PanelWindow {
             statusText = "No color found. Try a color name or hex value, such as blue or #89a9ff."
             return
         }
-        detectedColor = found
+        detectedColors = foundColors
+        detectedColor = foundColors[0]
         colorResult = true
         weatherResult = false
         dictionaryApiResult = false
@@ -1079,24 +1104,56 @@ PanelWindow {
                             Rectangle {
                                 visible: root.colorResult
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 76
-                                radius: 8
-                                color: root.colorResult && root.detectedColor ? Qt.color(root.detectedColor) : "transparent"
-                                border.color: "#607089"
-                                border.width: 1
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: root.detectedColor.toUpperCase()
-                                    color: {
-                                        if (!root.colorResult || !root.detectedColor) return "#f5f7fb"
-                                        var color = Qt.color(root.detectedColor)
-                                        return color && color.valid &&
-                                            (color.r * 0.299 + color.g * 0.587 + color.b * 0.114) > 0.55
-                                            ? "#172033" : "#f5f7fb"
+                                Layout.preferredHeight: colorSwatches.implicitHeight
+                                RowLayout {
+                                    id: colorSwatches
+                                    anchors.fill: parent
+                                    spacing: 6
+                                    Repeater {
+                                        model: root.detectedColors
+                                        delegate: Rectangle {
+                                            required property string modelData
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 76
+                                            radius: 8
+                                            color: "transparent"
+                                            clip: true
+                                            border.color: "#607089"
+                                            border.width: 1
+                                            Grid {
+                                                anchors.fill: parent
+                                                columns: 2
+                                                rows: 2
+                                                Repeater {
+                                                    model: 4
+                                                    Rectangle {
+                                                        required property int index
+                                                        width: parent.width / 2
+                                                        height: parent.height / 2
+                                                        color: index % 2 === 0 ? "#d8d8d8" : "#777777"
+                                                    }
+                                                }
+                                            }
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                color: Qt.color(modelData)
+                                            }
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: modelData.toUpperCase()
+                                                color: {
+                                                    var swatch = Qt.color(modelData)
+                                                    return swatch && swatch.valid &&
+                                                        (swatch.r * 0.299 + swatch.g * 0.587 + swatch.b * 0.114) > 0.55
+                                                        ? "#172033" : "#f5f7fb"
+                                                }
+                                                font.family: "JetBrainsMono Nerd Font Mono"
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                                z: 1
+                                            }
+                                        }
                                     }
-                                    font.family: "JetBrainsMono Nerd Font Mono"
-                                    font.pixelSize: 12
-                                    font.bold: true
                                 }
                             }
                             Item {
