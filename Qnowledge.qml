@@ -985,6 +985,15 @@ PanelWindow {
                                 implicitHeight: 25
                                 font.pixelSize: 9
                                 text: modelData.text
+                                contentItem: Text {
+                                    text: actionBtn.text
+                                    color: !actionBtn.enabled ? "#657188"
+                                        : (actionBtn.hovered ? "#abc7ff" : "#dce5f2")
+                                    font: actionBtn.font
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                    elide: Text.ElideRight
+                                }
                                 leftPadding: modelData.id === "color" ? 6 : 3
                                 rightPadding: modelData.id === "color" ? 6 : 3
                                 enabled: {
@@ -1350,23 +1359,22 @@ PanelWindow {
                                 contentItem: Text {
                                     text: parent.text
                                     color: !parent.enabled ? "#657188"
-                                        : (parent.accent ? (function() {
-                                            var accentColor = Qt.color("#abc7ff")
-                                            return (accentColor.r * 0.299 + accentColor.g * 0.587 + accentColor.b * 0.114) > 0.55
-                                                ? "#161d2a" : "#ffffff"
-                                        })()
+                                        : (parent.accent ? "#1e1e2e"
                                             : (parent.functionKey ? "#75baff"
                                             : (parent.operatorKey ? "#69db9a"
                                                 : (parent.accent || parent.selected || parent.hovered
                                                     ? "#abc7ff" : "#dce5f2"))))
-                                    font: parent.font
+                                    scale: !parent.enabled ? 0.8 : (parent.accent ? 1.6 : 1)
                                     horizontalAlignment: Text.AlignHCenter
                                     verticalAlignment: Text.AlignVCenter
                                     elide: Text.ElideRight
                                 }
                                 background: Rectangle {
                                     radius: 6
-                                    color: parent.accent ? "#abc7ff" : (!parent.enabled ? "#161d2a"
+                                    color: parent.accent
+                                        ? (parent.down ? Qt.darker("#abc7ff", 1.15)
+                                            : (parent.hovered ? Qt.lighter("#abc7ff", 1.12) : "#abc7ff"))
+                                        : (!parent.enabled ? "#161d2a"
                                         : (parent.down ? (parent.danger ? "#3b1e28" : "#1d2a3e")
                                         : (parent.hovered ? (parent.danger ? "#3b1e28" : "#273650")
                                         : (parent.accent || parent.selected ? "#22334f" : "#161d2a"))))

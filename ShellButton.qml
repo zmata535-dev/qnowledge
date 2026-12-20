@@ -16,6 +16,10 @@ Button {
   implicitHeight: 30
   font.pixelSize: 12
 
+  HoverHandler {
+    cursorShape: Qt.PointingHandCursor
+  }
+
   background: Rectangle {
     radius: 6
     color: !root.enabled ? "#161d2a"
