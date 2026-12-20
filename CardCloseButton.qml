@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Commons
 
 Rectangle {
     id: root
@@ -19,16 +20,16 @@ Rectangle {
     bottomLeftRadius: 10
     bottomRightRadius: 0
 
-    color: mouse.containsMouse ? "#42202c" : "#161d2a"
+    color: mouse.containsMouse ? Util.alpha(Color.urgent, 0.25) : Style.normalFillFor(Color.menu.text, Color.accent, Color.urgent)
     border.width: 1
     border.color: mouse.containsMouse
-        ? "#ff6b81"
-        : (parent && parent.border ? parent.border.color : "#3b4a63")
+        ? Color.urgent
+        : (parent && parent.border ? parent.border.color : Color.menu.border)
 
     Text {
         anchors.centerIn: parent
         text: root.glyph
-        color: mouse.containsMouse ? "#ffb3ba" : "#8092ab"
+        color: mouse.containsMouse ? Color.urgent : Util.alpha(Color.menu.text, 0.7)
         font.family: "JetBrainsMono Nerd Font Mono"
         font.weight: Font.Light
         font.pixelSize: root.glyphSize

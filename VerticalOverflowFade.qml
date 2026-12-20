@@ -1,8 +1,9 @@
 import QtQuick
+import qs.Commons
 
 Item {
     property var target: null
-    property color fadeColor: "#161d2a"
+    property color fadeColor: Color.menu.background
     property int fadeHeight: 18
 
     anchors.fill: parent

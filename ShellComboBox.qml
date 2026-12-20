@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import qs.Commons
 
 ComboBox {
     id: root
@@ -13,7 +14,7 @@ ComboBox {
         leftPadding: 9
         rightPadding: 26
         text: root.displayText
-        color: "#dce5f2"
+        color: Color.menu.text
         font: root.font
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
@@ -23,16 +24,16 @@ ComboBox {
         x: root.width - width - 8
         y: (root.height - height) / 2
         text: "⌄"
-        color: root.activeFocus ? "#abc7ff" : "#8092ab"
+        color: root.activeFocus ? Color.accent : Util.alpha(Color.menu.text, 0.65)
         font.family: "JetBrainsMono Nerd Font Mono"
         font.pixelSize: 13
     }
 
     background: Rectangle {
         radius: 6
-        color: "#161d2a"
+        color: Style.controlFill(root.activeFocus, root.hovered, Color.menu.text, Color.accent)
         border.width: 1
-        border.color: root.activeFocus ? "#abc7ff" : "#2b364a"
+        border.color: root.activeFocus ? Color.accent : Style.normalBorderFor(Color.menu.text, Color.accent, Color.urgent)
     }
 
     delegate: ItemDelegate {
@@ -43,7 +44,7 @@ ComboBox {
 
         contentItem: Text {
             text: parent.text
-            color: parent.highlighted ? "#abc7ff" : "#dce5f2"
+            color: parent.highlighted ? Color.menu.selectedText : Color.menu.text
             font: root.font
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
@@ -51,7 +52,7 @@ ComboBox {
 
         background: Rectangle {
             radius: 4
-            color: parent.highlighted ? "#202a3a" : "transparent"
+            color: parent.highlighted ? Color.menu.selectedBackground : "transparent"
         }
     }
 
@@ -63,8 +64,8 @@ ComboBox {
 
         background: Rectangle {
             radius: 8
-            color: "#111722"
-            border.color: "#3b4a63"
+            color: Color.popups.background
+            border.color: Color.popups.border
             border.width: 1
         }
 

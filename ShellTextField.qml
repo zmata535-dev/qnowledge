@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import qs.Commons
 
 TextField {
     id: root
@@ -8,19 +9,19 @@ TextField {
 
     font.family: "JetBrainsMono Nerd Font Mono"
     font.weight: Font.Light
-    color: "#dce5f2"
-    placeholderTextColor: "#8092ab"
-    selectionColor: "#5476a4"
-    selectedTextColor: "#ffffff"
+    color: Color.menu.text
+    placeholderTextColor: Util.alpha(Color.menu.text, 0.6)
+    selectionColor: Style.selectionFill
+    selectedTextColor: Color.menu.text
     font.pixelSize: 13
     leftPadding: 10
     rightPadding: 10
 
     background: Rectangle {
         radius: 6
-        color: "#161d2a"
+        color: Style.controlFill(root.activeFocus, root.hovered, Color.menu.text, Color.accent)
         border.width: 1
-        border.color: root.activeFocus ? "#abc7ff" : "#2b364a"
+        border.color: root.activeFocus ? Color.accent : Style.normalBorderFor(Color.menu.text, Color.accent, Color.urgent)
     }
 
     ContextMenu.menu: Menu {

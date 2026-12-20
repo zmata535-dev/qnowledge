@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import qs.Commons
 
 ToolTip {
   id: root
@@ -9,13 +10,15 @@ ToolTip {
   padding: 6
 
   background: Rectangle {
-    color: "#EB000000"
+    color: Color.tooltip.background
+    border.width: 1
+    border.color: Color.tooltip.border
     radius: 6
   }
 
   contentItem: Text {
     text: root.text
-    color: "#c0c0d8"
+    color: Color.tooltip.text
     font.family: "JetBrainsMono Nerd Font Mono"
     font.weight: Font.Light
     font.pixelSize: 11

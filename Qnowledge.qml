@@ -68,14 +68,12 @@ PanelWindow {
 
     WlrLayershell.layer: service.raisedCardModule === "gdictcalc" ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.namespace: "zm.qnowledge"
-    WlrLayershell.keyboardFocus: visible && (focusedInput || comboPopupOpen || calcField.contextMenuOpen)
+    WlrLayershell.keyboardFocus: visible && (focusedInput || comboPopupOpen)
         ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     mask: Region { Region { item: card } }
     onComboPopupOpenChanged: {
-        if (!comboPopupOpen) {
-            if (cardHover.hovered) focusSearchBox()
-            else releaseKeyboardFocus()
-        }
+        if (!comboPopupOpen && !cardHover.hovered)
+            releaseKeyboardFocus()
     }
     property real cardX: -500
     property real openTargetX: 12
@@ -246,6 +244,7 @@ PanelWindow {
     property var dictionaryMeanings: []
     property bool definitionSecondLanguageTried: false
     property bool weatherResult: false
+    property bool weatherDefaultEditing: false
     property bool colorResult: false
     property string detectedColor: ""
     property var detectedColors: []
@@ -553,7 +552,7 @@ PanelWindow {
 
     function calculate() {
         if (!calculationResult) return
-        expression = "(" + expression + ")"
+        expression = calculationResult
         Qt.callLater(function() {
             calcField.forceActiveFocus()
             calcField.cursorPosition = calcField.text.length
@@ -567,6 +566,7 @@ PanelWindow {
         }
         var requestedPlace = expression.trim()
         var place = requestedPlace || String(service.localWeatherLocation || "Jakarta").trim()
+        weatherDefaultEditing = false
         weatherResult = true
         colorResult = false
         dictionaryApiResult = false
@@ -583,6 +583,22 @@ PanelWindow {
         lastGoogleUrl = weatherImageUrl
         searching = true
         weatherProcess.running = true
+    }
+
+    function saveDefaultWeatherLocation(place) {
+        var trimmed = String(place || "").trim()
+        if (!trimmed) return
+        if (service && typeof service.setLocalWeatherLocation === "function") {
+            service.setLocalWeatherLocation(trimmed)
+        } else if (service) {
+            service.localWeatherLocation = trimmed
+            if (typeof service.savePlacement === "function") service.savePlacement()
+        }
+        weatherDefaultEditing = false
+        releaseKeyboardFocus()
+        if (!expression.trim() && trimmed.toLowerCase() !== weatherProcess.location.toLowerCase()) {
+            searchWeather()
+        }
     }
 
     function openGoogleQuery(query) {
@@ -747,9 +763,7 @@ PanelWindow {
             HoverHandler {
                 id: cardHover
                 onHoveredChanged: {
-                    if (hovered) {
-                        root.focusSearchBox()
-                    } else if (!root.comboPopupOpen) {
+                    if (!hovered && !root.comboPopupOpen) {
                         root.releaseKeyboardFocus()
                     }
                 }
@@ -774,7 +788,7 @@ PanelWindow {
                             ? (root.definitionRequested ? "Definition"
                                 : (root.translationRequested ? "Translation" : "Result"))
                             : "Question"
-                        color: "#abc7ff"
+                        color: Color.accent
                         font.family: "JetBrainsMono Nerd Font Mono"
                         font.pixelSize: 12
                     }
@@ -890,7 +904,7 @@ PanelWindow {
                         visible: !root.dictionaryMode
                         Layout.fillWidth: true
                         spacing: 5 * root.widthScale
-                        Text { text: "From"; color: "#94a3b8"; font.pixelSize: 11 }
+                        Text { text: "From"; color: Util.alpha(Color.menu.text, 0.7); font.pixelSize: 11 }
                         ShellComboBox {
                             id: languageFrom
                             Layout.fillWidth: true
@@ -899,7 +913,7 @@ PanelWindow {
                             currentIndex: 0
                             onActiveFocusChanged: root.setInputFocus(languageFrom, activeFocus)
                         }
-                        Text { text: "To"; color: "#94a3b8"; font.pixelSize: 11 }
+                        Text { text: "To"; color: Util.alpha(Color.menu.text, 0.7); font.pixelSize: 11 }
                         ShellComboBox {
                             id: languageSelect
                             Layout.fillWidth: true
@@ -932,7 +946,7 @@ PanelWindow {
                         visible: !root.dictionaryMode
                         Layout.fillWidth: true
                         spacing: 5 * root.widthScale
-                        Text { text: "Convert"; color: "#94a3b8"; font.pixelSize: 11 }
+                        Text { text: "Convert"; color: Util.alpha(Color.menu.text, 0.7); font.pixelSize: 11 }
                         ShellComboBox {
                             id: convertCategory
                             Layout.fillWidth: true
@@ -991,8 +1005,8 @@ PanelWindow {
                                 text: modelData.text
                                 contentItem: Text {
                                     text: actionBtn.text
-                                    color: !actionBtn.enabled ? "#657188"
-                                        : (actionBtn.hovered ? "#abc7ff" : "#dce5f2")
+                                    color: !actionBtn.enabled ? Color.muted
+                                        : (actionBtn.hovered ? Color.accent : Color.menu.text)
                                     font: actionBtn.font
                                     horizontalAlignment: Text.AlignHCenter
                                     verticalAlignment: Text.AlignVCenter
@@ -1031,6 +1045,8 @@ PanelWindow {
                     }
 
                     Rectangle {
+                        id: resultBox
+                        clip: true
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.dictionaryMode
                             ? ((root.weatherResult || root.dictionaryApiResult)
@@ -1038,8 +1054,8 @@ PanelWindow {
                                 : Math.min(220, resultColumn.implicitHeight + 16))
                             : 42
                         radius: 7
-                        color: "#161d2a"
-                        border.color: "#2b364a"
+                        color: Util.mix(Color.menu.background, Color.menu.text, 0.04)
+                        border.color: Style.normalBorderFor(Color.menu.text, Color.accent, Color.urgent)
 
                         RowLayout {
                             anchors.fill: parent
@@ -1056,10 +1072,8 @@ PanelWindow {
                                 Text {
                                     id: calcResultText
                                     width: parent.width
-                                    text: root.calculationResult
-                                        ? root.expression + " = " + root.calculationResult
-                                        : (root.expression.length ? "Invalid expression" : "Enter an expression")
-                                    color: root.calculationResult ? "#abc7ff" : "#8092ab"
+                                    text: root.calculationResult || (root.expression.length ? "Invalid expression" : "Enter an expression")
+                                    color: root.calculationResult ? Color.accent : Util.alpha(Color.menu.text, 0.6)
                                     font.family: "JetBrainsMono Nerd Font Mono"
                                     font.pixelSize: 14
                                 }
@@ -1073,7 +1087,7 @@ PanelWindow {
                                     gradient: Gradient {
                                         orientation: Gradient.Horizontal
                                         GradientStop { position: 0.0; color: "transparent" }
-                                        GradientStop { position: 1.0; color: "#161d2a" }
+                                        GradientStop { position: 1.0; color: resultBox.color }
                                     }
                                 }
                             }
@@ -1100,7 +1114,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 text: root.statusText
                                 visible: text.length > 0
-                                color: "#c4ccda"
+                                color: Util.alpha(Color.menu.text, 0.85)
                                 font.family: "JetBrainsMono Nerd Font Mono"
                                 font.pixelSize: 11
                                 wrapMode: Text.Wrap
@@ -1111,7 +1125,7 @@ PanelWindow {
                                     (root.dictionaryApiResult && root.dictionaryPhonetic
                                         ? "  " + root.dictionaryPhonetic : "")
                                 visible: text.length > 0
-                                color: "#abc7ff"
+                                color: Color.accent
                                 font.family: "JetBrainsMono Nerd Font Mono"
                                 font.pixelSize: 12
                                 font.bold: true
@@ -1134,7 +1148,7 @@ PanelWindow {
                                             radius: 8
                                             color: "transparent"
                                             clip: true
-                                            border.color: "#607089"
+                                            border.color: Style.normalBorderFor(Color.menu.text, Color.accent, Color.urgent)
                                             border.width: 1
                                             Grid {
                                                 anchors.fill: parent
@@ -1199,7 +1213,7 @@ PanelWindow {
                                                 Text {
                                                     Layout.fillWidth: true
                                                     text: modelData.partOfSpeech
-                                                    color: "#abc7ff"
+                                                    color: Color.accent
                                                     font.family: "JetBrainsMono Nerd Font Mono"
                                                     font.pixelSize: 10
                                                     font.bold: true
@@ -1216,7 +1230,7 @@ PanelWindow {
                                                         Text {
                                                             Layout.fillWidth: true
                                                             text: "• " + modelData.definition
-                                                            color: "#e2e8f0"
+                                                            color: Color.menu.text
                                                             font.family: "JetBrainsMono Nerd Font Mono"
                                                             font.pixelSize: 11
                                                             wrapMode: Text.Wrap
@@ -1226,7 +1240,7 @@ PanelWindow {
                                                             Layout.fillWidth: true
                                                             visible: modelData.example.length > 0
                                                             text: "  Example: “" + modelData.example + "”"
-                                                            color: "#94a3b8"
+                                                            color: Util.alpha(Color.menu.text, 0.7)
                                                             font.family: "JetBrainsMono Nerd Font Mono"
                                                             font.pixelSize: 10
                                                             wrapMode: Text.Wrap
@@ -1240,6 +1254,7 @@ PanelWindow {
 
                                 VerticalOverflowFade {
                                     target: definitionScrollView.contentItem
+                                    fadeColor: resultBox.color
                                 }
                             }
                             ShellButton {
@@ -1274,7 +1289,7 @@ PanelWindow {
                                         id: googleAnswerText
                                         width: googleAnswerFlickable.width
                                         text: root.googleResultText
-                                        color: "#e2e8f0"
+                                        color: Color.menu.text
                                         font.family: "JetBrainsMono Nerd Font Mono"
                                         font.pixelSize: 11
                                         textFormat: Text.PlainText
@@ -1286,12 +1301,15 @@ PanelWindow {
 
                                 VerticalOverflowFade {
                                     target: googleAnswerFlickable
+                                    fadeColor: resultBox.color
                                 }
                             }
                             Flickable {
                                 id: weatherImageFlickable
                                 visible: root.weatherResult && root.googleResultTitle.length > 0
                                 Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.minimumHeight: 120
                                 Layout.preferredHeight: weatherImage.status === Image.Ready && weatherImage.sourceSize.height > 0
                                     ? weatherImage.height : 190
                                 contentWidth: Math.max(width, weatherImage.width)
@@ -1312,16 +1330,88 @@ PanelWindow {
                                 ScrollBar.vertical: ScrollBar { }
                                 ScrollBar.horizontal: ScrollBar { }
                             }
-                            ShellButton {
-                                font.pixelSize: 10
+                            RowLayout {
                                 visible: root.weatherResult && root.googleResultTitle.length > 0 &&
                                     weatherProcess.imageLocation.length > 0
-                                Layout.alignment: Qt.AlignRight
-                                implicitHeight: 24
-                                text: "Show map"
-                                onClicked: root.service.openUrlAndFocusBrowser(
-                                    "https://www.google.com/maps/search/?api=1&query=" +
-                                    encodeURIComponent(weatherProcess.imageLocation).replace(/%20/g, "+"))
+                                Layout.fillWidth: true
+                                spacing: 6 * root.widthScale
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "Default: " + String(root.service.localWeatherLocation || "Jakarta")
+                                    color: Util.alpha(Color.menu.text, 0.65)
+                                    font.family: "JetBrainsMono Nerd Font Mono"
+                                    font.pixelSize: 10
+                                    elide: Text.ElideRight
+                                    textFormat: Text.PlainText
+                                }
+
+                                ShellButton {
+                                    id: defaultWeatherButton
+                                    font.pixelSize: 10
+                                    focusPolicy: Qt.NoFocus
+                                    implicitHeight: 24
+                                    text: root.weatherDefaultEditing ? "Cancel" : "Set default"
+                                    accent: !root.weatherDefaultEditing &&
+                                        weatherProcess.location.toLowerCase() !== String(root.service.localWeatherLocation || "").trim().toLowerCase()
+                                    onClicked: {
+                                        root.weatherDefaultEditing = !root.weatherDefaultEditing
+                                        if (root.weatherDefaultEditing) {
+                                            defaultWeatherField.text = weatherProcess.location || String(root.service.localWeatherLocation || "")
+                                            Qt.callLater(function() {
+                                                defaultWeatherField.forceActiveFocus()
+                                                defaultWeatherField.selectAll()
+                                            })
+                                        } else {
+                                            root.releaseKeyboardFocus()
+                                        }
+                                    }
+                                    ShellToolTip {
+                                        parent: defaultWeatherButton
+                                        visible: defaultWeatherButton.hovered
+                                        text: "Set default location for blank weather searches"
+                                    }
+                                }
+
+                                ShellButton {
+                                    font.pixelSize: 10
+                                    focusPolicy: Qt.NoFocus
+                                    implicitHeight: 24
+                                    text: "Show map"
+                                    onClicked: root.service.openUrlAndFocusBrowser(
+                                        "https://www.google.com/maps/search/?api=1&query=" +
+                                        encodeURIComponent(weatherProcess.imageLocation).replace(/%20/g, "+"))
+                                }
+                            }
+
+                            RowLayout {
+                                visible: root.weatherResult && root.googleResultTitle.length > 0 && root.weatherDefaultEditing
+                                Layout.fillWidth: true
+                                spacing: 6 * root.widthScale
+
+                                ShellTextField {
+                                    id: defaultWeatherField
+                                    Layout.fillWidth: true
+                                    implicitHeight: 26
+                                    font.pixelSize: 11
+                                    placeholderText: "Default city or location…"
+                                    onActiveFocusChanged: root.setInputFocus(defaultWeatherField, activeFocus)
+                                    Keys.onEscapePressed: {
+                                        root.weatherDefaultEditing = false
+                                        root.releaseKeyboardFocus()
+                                    }
+                                    onAccepted: root.saveDefaultWeatherLocation(text)
+                                }
+
+                                ShellButton {
+                                    font.pixelSize: 10
+                                    focusPolicy: Qt.NoFocus
+                                    implicitHeight: 26
+                                    accent: true
+                                    text: "Save"
+                                    enabled: defaultWeatherField.text.trim().length > 0
+                                    onClicked: root.saveDefaultWeatherLocation(defaultWeatherField.text)
+                                }
                             }
                         }
                     }
@@ -1329,7 +1419,7 @@ PanelWindow {
                     GridLayout {
                         visible: !root.dictionaryMode
                         Layout.fillWidth: true
-                        columns: 8
+                        columns: 4
                         rowSpacing: 4
                         columnSpacing: 6 * root.widthScale
 
@@ -1341,8 +1431,8 @@ PanelWindow {
                                 "4", "5", "6", "*",
                                 "1", "2", "3", "-",
                                 "0", ".", "pi", "+",
-                                "(", ")", "!", "^", "=",
-                                "C", "⌫", "e"
+                                "(", ")", "!", "^",
+                                "C", "⌫", "e", "="
                             ]
 
                             delegate: ShellButton {
@@ -1357,9 +1447,6 @@ PanelWindow {
                                         .indexOf(modelData) >= 0
                                 focusPolicy: Qt.NoFocus
                                 Layout.fillWidth: true
-                                Layout.columnSpan: modelData === "!" || modelData === "^" ? 1 : 2
-                                Layout.rowSpan: modelData === "=" ? 2 : 1
-                                Layout.fillHeight: modelData === "="
                                 implicitHeight: 25
                                 font.pixelSize: 10
                                 text: modelData
@@ -1367,12 +1454,12 @@ PanelWindow {
                                 accent: modelData === "="
                                 contentItem: Text {
                                     text: parent.text
-                                    color: !parent.enabled ? "#657188"
+                                    color: !parent.enabled ? Color.muted
                                         : (parent.accent ? Color.background
                                             : (parent.functionKey ? Color.accent
-                                            : (parent.operatorKey ? "#69db9a"
+                                            : (parent.operatorKey ? Color.warning
                                                 : (parent.accent || parent.selected || parent.hovered
-                                                    ? "#abc7ff" : "#dce5f2"))))
+                                                    ? Color.accent : Color.menu.text))))
                                     scale: !parent.enabled ? 0.8 : (parent.accent ? 1.6 : 1)
                                     horizontalAlignment: Text.AlignHCenter
                                     verticalAlignment: Text.AlignVCenter
@@ -1381,15 +1468,16 @@ PanelWindow {
                                 background: Rectangle {
                                     radius: 6
                                     color: parent.accent
-                                        ? (parent.down ? Qt.darker("#436175", 1.15)
-                                            : (parent.hovered ? "#82caf3" : "#436175"))
-                                        : (!parent.enabled ? "#161d2a"
-                                        : (parent.down ? (parent.danger ? "#3b1e28" : "#1d2a3e")
-                                        : (parent.hovered ? (parent.danger ? "#3b1e28" : "#273650")
-                                        : (parent.accent || parent.selected ? "#22334f" : "#161d2a"))))
+                                        ? (parent.down ? Qt.darker(Color.accent, 1.15)
+                                            : (parent.hovered ? Qt.lighter(Color.accent, 1.12) : Color.accent))
+                                        : (!parent.enabled ? Util.alpha(Color.menu.text, 0.02)
+                                        : (parent.down ? (parent.danger ? Util.alpha(Color.urgent, 0.25) : Style.pressedFillFor(Color.menu.text, Color.accent, Color.urgent))
+                                        : (parent.hovered ? (parent.danger ? Util.alpha(Color.urgent, 0.25) : Style.hoverFillFor(Color.menu.text, Color.accent, Color.urgent))
+                                        : (parent.accent || parent.selected ? Style.selectedFillFor(Color.menu.text, Color.accent, Color.urgent)
+                                        : Style.normalFillFor(Color.menu.text, Color.accent, Color.urgent)))))
                                     border.width: 1
                                     border.color: parent.numberKey ? "#000000"
-                                        : (parent.functionKey ? "#000000" : "#111722")
+                                        : (parent.functionKey ? Util.alpha(Color.menu.text, 0.15) : "#111722")
                                 }
                                 onClicked: {
                                     if (modelData === "C") root.expression = ""
@@ -1405,7 +1493,7 @@ PanelWindow {
                         visible: !root.dictionaryMode
                         Layout.fillWidth: true
                         text: "Trig functions use degrees · ^ for powers · ! for factorial"
-                        color: "#8290a7"
+                        color: Util.alpha(Color.menu.text, 0.65)
                         font.family: "JetBrainsMono Nerd Font Mono"
                         font.pixelSize: 10
                         horizontalAlignment: Text.AlignHCenter

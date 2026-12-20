@@ -30,6 +30,13 @@ Item {
     function registerCardPlacement(name, callback) {}
     function unregisterCardPlacement(name) {}
     function savePlacement() { root.saveSettings() }
+    function setLocalWeatherLocation(location) {
+      var trimmed = String(location || "").trim()
+      if (!trimmed) return false
+      localWeatherLocation = trimmed
+      root.saveSettings()
+      return true
+    }
   }
 
   QtObject {
@@ -45,13 +52,19 @@ Item {
         serviceState.forceCardsRight = saved.cardOnRight
         serviceState.forceCardsLeft = !saved.cardOnRight
       }
+      if (saved && typeof saved.localWeatherLocation === "string" && saved.localWeatherLocation.trim().length > 0) {
+        serviceState.localWeatherLocation = saved.localWeatherLocation.trim()
+      }
     } catch (error) {
       console.warn("Qnowledge could not read settings:", error)
     }
   }
 
   function saveSettings() {
-    settingsFile.setText(JSON.stringify({ cardOnRight: serviceState.cardOnRight }, null, 2) + "\n")
+    settingsFile.setText(JSON.stringify({
+      cardOnRight: serviceState.cardOnRight,
+      localWeatherLocation: serviceState.localWeatherLocation
+    }, null, 2) + "\n")
   }
 
   FileView {
@@ -78,6 +91,11 @@ Item {
   function toggle() {
     if (panel) panel.toggle()
     else loaded = true
+  }
+
+  function openOtherSide() {
+    if (panel && panel.opened) panel.toggleSide()
+    else open()
   }
 
   function toggleSide() {
