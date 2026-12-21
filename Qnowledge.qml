@@ -67,7 +67,7 @@ PanelWindow {
     }
 
     WlrLayershell.layer: service.raisedCardModule === "gdictcalc" ? WlrLayer.Overlay : WlrLayer.Top
-    WlrLayershell.namespace: "zm.qnowledge"
+    WlrLayershell.namespace: "io.github.zmata535-dev.qnowledge"
     WlrLayershell.keyboardFocus: visible && (focusedInput || comboPopupOpen)
         ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     mask: Region { Region { item: card } }

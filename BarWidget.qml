@@ -5,7 +5,7 @@ import qs.Ui
 
 BarWidget {
   id: root
-  moduleName: "zm.qnowledge"
+  moduleName: "io.github.zmata535-dev.qnowledge"
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
@@ -17,7 +17,7 @@ BarWidget {
     tooltipText: "Qnowledge"
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.LeftButton)
-        Quickshell.execDetached(["omarchy-shell", "zm.qnowledge", "toggle"])
+        Quickshell.execDetached(["omarchy-shell", "io.github.zmata535-dev.qnowledge", "toggle"])
     }
   }
 }

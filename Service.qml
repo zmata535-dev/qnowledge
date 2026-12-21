@@ -136,7 +136,7 @@ Item {
   }
 
   IpcHandler {
-    target: "zm.qnowledge"
+    target: "io.github.zmata535-dev.qnowledge"
     function open(): void { root.open() }
     function close(): void { root.close() }
     function toggle(): string {
