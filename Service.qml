@@ -93,11 +93,6 @@ Item {
     else loaded = true
   }
 
-  function openOtherSide() {
-    if (panel && panel.opened) panel.toggleSide()
-    else open()
-  }
-
   function toggleSide() {
     if (panel) panel.toggleSide()
     else {
